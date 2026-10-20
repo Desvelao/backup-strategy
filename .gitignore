@@ -1,0 +1,6 @@
+password
+*.key
+.env
+restore/
+*.dump
+*.sql.gz

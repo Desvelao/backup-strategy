@@ -1,0 +1,15 @@
+[Unit]
+Description=Resticprofile backup
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/local/bin/resticprofile --config /opt/backup/profiles.yaml docker-backup.backup
+ExecStartPost=/usr/local/bin/resticprofile --config /opt/backup/profiles.yaml docker-backup.forget
+TimeoutStartSec=infinity
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes

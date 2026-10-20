@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Resticprofile backup timer
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+RandomizedDelaySec=10m
+Persistent=true
+Unit=resticprofile-backup.service
+
+[Install]
+WantedBy=timers.target
