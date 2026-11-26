@@ -14,6 +14,7 @@ Scripts and docs for backing up my infrastructure. See [README.md](README.md).
 - Keep `manager/README.md` in sync when changing the CLI or a manifest. A new backup type is a new module, not a copy of another one.
 - This repo is authored on a dev machine and deployed on other servers: do not run installers or install packages locally. Building and testing in containers is fine (`make -C manager test build`); run the built binary only inside a throwaway container, never on the host.
 - Shell scripts stay executable.
+- Each released app keeps its own `CHANGELOG.md` (e.g. `manager/CHANGELOG.md`), updated for user-visible changes. The `vX.Y.Z` tag version is shared by the repo.
 
 ## Commits
 

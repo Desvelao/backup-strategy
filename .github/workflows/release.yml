@@ -34,8 +34,30 @@ jobs:
         working-directory: manager/bin
         run: sha256sum -- *-linux-* > SHA256SUMS
 
+      # One section per app: every <app>/CHANGELOG.md with a "## [X.Y.Z]" entry.
+      - name: Release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes="${RUNNER_TEMP}/notes.md"
+          : > "${notes}"
+          for changelog in */CHANGELOG.md; do
+            [ -f "${changelog}" ] || continue
+            section=$(awk -v heading="## [${version}]" '
+              /^## / { found = (index($0, heading) == 1); next }
+              /^\[[^]]*\]:/ { next }
+              found' "${changelog}")
+            [ -n "${section}" ] || continue
+            printf '## %s\n\n%s\n\n' "${changelog%/*}" "${section}" >> "${notes}"
+          done
+          cat "${notes}"
+
       - name: Publish release
         run: |
-          flags=(--generate-notes --verify-tag)
+          flags=(--verify-tag)
+          if [ -s "${RUNNER_TEMP}/notes.md" ]; then
+            flags+=(--notes-file "${RUNNER_TEMP}/notes.md")
+          else
+            flags+=(--generate-notes)
+          fi
           case "${GITHUB_REF_NAME}" in *-*) flags+=(--prerelease) ;; esac
           gh release create "${GITHUB_REF_NAME}" manager/bin/* "${flags[@]}"

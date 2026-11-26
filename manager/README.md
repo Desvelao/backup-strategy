@@ -226,8 +226,10 @@ chmod +x dist/manager-*/*-linux-*
 
 Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`: it runs the tests, builds the binaries with the tag as version and creates a GitHub release with `<BIN_NAME>-linux-amd64`, `<BIN_NAME>-linux-arm64` and `SHA256SUMS`. A tag with a suffix (`v1.2.0-rc1`) is marked as a pre-release.
 
+The version is shared by the whole repository. The release notes are built from every `<app>/CHANGELOG.md` that has a `## [X.Y.Z]` section for the tag, each under the app's name; if none has one (for example for `-rc` tags), GitHub generates them. Before tagging, add the version's section to [CHANGELOG.md](CHANGELOG.md) and push it.
+
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag -a v1.0.0 -m v1.0.0 && git push origin v1.0.0
 ```
 
 The repository variables `BIN_NAME` and `BASE_DIR` (Settings, Variables) override the Makefile defaults when set.
