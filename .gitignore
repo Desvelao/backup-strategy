@@ -4,3 +4,18 @@ password
 restore/
 *.dump
 *.sql.gz
+manager/bin/
+
+# Added by git-repo-prep
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+.claude/settings.local.json
