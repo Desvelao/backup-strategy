@@ -1,0 +1,56 @@
+name: docker-host
+description: Docker host (/etc, /opt and database dumps found through Docker labels).
+
+vars:
+  scripts_dir: "<% .module_dir %>/scripts"
+  commands_dir: "<% .module_dir %>/commands"
+  db_backup_dir: "<% .module_dir %>/db"
+
+requires: [docker]
+preflight:
+  - docker info
+
+dirs:
+  - {path: "<% .module_dir %>", mode: "0700"}
+  - {path: "<% .scripts_dir %>", mode: "0700"}
+  - {path: "<% .commands_dir %>", mode: "0700"}
+  - {path: "<% .db_backup_dir %>", mode: "0700"}
+
+files:
+  - {from: hooks, to: "<% .scripts_dir %>", mode: "0700"}
+  - {from: commands, to: "<% .commands_dir %>", mode: "0700"}
+
+backup:
+  source:
+    - /etc
+    - /opt
+    - "<% .db_backup_dir %>"
+  tag: [docker, server]
+
+# Order is global across modules: containers are stopped first and started
+# last. Containers are selected with the label backup.container_stop=true.
+hooks:
+  run-before:
+    - {script: "<% .scripts_dir %>/docker-stop-containers.sh", order: 10}
+    - {script: "<% .scripts_dir %>/dump-databases.sh", order: 20}
+  run-finally:
+    - {script: "<% .scripts_dir %>/cleanup.sh", order: 10}
+    - {script: "<% .scripts_dir %>/docker-start-containers.sh", order: 90}
+
+requires_units: [docker.service]
+
+post_install: |
+  Test a database dump:
+
+    sudo <% .scripts_dir %>/dump-databases.sh
+
+  Docker labels:
+
+    backup.enabled=true
+    backup.command=postgres|mariadb|mysql
+    backup.database=myapp
+    backup.user=postgres
+
+  Stop a container during the backup (restarted afterwards):
+
+    backup.container_stop=true

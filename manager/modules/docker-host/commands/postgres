@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+CONTAINER="${1:?container is required}"
+DATABASE="${2:?database is required}"
+USER="${3:-postgres}"
+OUTPUT="${4:?output file is required}"
+
+echo "      PostgreSQL: ${CONTAINER}/${DATABASE}"
+
+docker exec "$CONTAINER" \
+    pg_dump \
+        --username="$USER" \
+        --format=custom \
+        --no-owner \
+        --no-acl \
+        "$DATABASE" \
+    > "$OUTPUT"
+
+test -s "$OUTPUT"
+
+echo "      Dump completed: $OUTPUT"

@@ -1,0 +1,62 @@
+name: syncthing
+description: Folders received by a Syncthing instance (Docker) from other devices or servers, backed up with restic.
+
+vars:
+  # Received folders land in <data_dir>/<source>/<folder>.
+  data_dir: "<% .module_dir %>/data"
+  # Compose project and Syncthing config (device key, indexes).
+  compose_dir: "<% .module_dir %>/syncthing"
+  syncthing_user: backup
+
+requires: [docker]
+preflight:
+  - docker compose version
+  - docker info
+
+user:
+  name: "<% .syncthing_user %>"
+  system: true
+
+dirs:
+  - {path: "<% .module_dir %>", mode: "0755"}
+  - {path: "<% .data_dir %>", mode: "0750", owner: "<% .syncthing_user %>"}
+  - {path: "<% .compose_dir %>", mode: "0755"}
+
+files:
+  - {from: docker, to: "<% .compose_dir %>", mode: "0644"}
+
+backup:
+  source:
+    - "<% .data_dir %>"
+    # Syncthing device key + config: saves re-pairing after a server loss.
+    - "<% .compose_dir %>"
+  exclude:
+    # Syncthing bookkeeping, not user data.
+    - ".stfolder"
+    - ".stversions"
+    - ".syncthing.*.tmp"
+    # Rebuilt automatically by Syncthing; changes while it runs.
+    - "<% .compose_dir %>/config/index-*"
+  tag: [syncthing]
+
+containers: [syncthing]
+
+post_install: |
+  Next: start Syncthing.
+
+    id <% .syncthing_user %>                      # note the uid / gid
+    cd <% .compose_dir %>
+    sudo cp .env.example .env && sudo $EDITOR .env   # PUID / PGID / TZ
+    sudo install -d -o <% .syncthing_user %> -g <% .syncthing_user %> -m 0750 config   # see note
+    sudo docker compose config                # validate
+    sudo docker compose up -d
+
+  Note: create `config/` and give it to PUID:PGID before the first `up`. If it
+  is missing Docker creates it owned by root and Syncthing (running as PUID)
+  fails with "Failed to acquire lock ... permission denied" and
+  "chmod /var/syncthing/config: operation not permitted". To fix an existing
+  one: sudo chown -R <% .syncthing_user %>: config
+
+  Then connect the other devices and share their folders; accept each one
+  under /var/syncthing/data/<source>/<folder> as Receive Only
+  (host: <% .data_dir %>/<source>/<folder>).

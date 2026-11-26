@@ -1,0 +1,22 @@
+name: files
+description: Regular files and directories listed in sources.txt.
+
+dirs:
+  - {path: "<% .module_dir %>", mode: "0700"}
+
+files:
+  - {from: defaults, to: "<% .module_dir %>", mode: "0600"}
+
+backup:
+  files_from:
+    - "<% .module_dir %>/sources.txt"
+  tag: [files]
+
+post_install: |
+  Set the paths to back up in:
+
+    <% .module_dir %>/sources.txt
+
+  They are read at every backup. Then run a first backup:
+
+    sudo systemctl start resticprofile-backup.service

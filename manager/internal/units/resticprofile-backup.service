@@ -1,0 +1,14 @@
+[Unit]
+Description=Resticprofile backup
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=<% .resticprofile %> --config <% .config %> <% .profile %>.backup
+ExecStartPost=<% .resticprofile %> --config <% .config %> <% .profile %>.forget
+TimeoutStartSec=infinity
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes

@@ -1,0 +1,38 @@
+# Syncthing receiver for the syncthing backup module.
+#
+#   cp .env.example .env     # then edit PUID / PGID / TZ
+#   docker compose config    # validate
+#   docker compose up -d
+#
+# Remote folders are Send Only; the matching server folders are Receive Only and
+# live under /var/syncthing/data/<source>/<folder> (host: DATA_DIR), which restic
+# backs up.
+
+services:
+  syncthing:
+    image: ${SYNCTHING_IMAGE:-syncthing/syncthing:latest}
+    container_name: syncthing
+    hostname: backup-server
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+      # Address Syncthing listens on INSIDE the container. Exposure is decided
+      # by the port mapping below (GUI_BIND), not by this value.
+      STGUIADDRESS: 0.0.0.0:8384
+    ports:
+      # Admin GUI: localhost only by default. Never publish it to the internet.
+      # Reach it with an SSH tunnel, or set GUI_BIND to the server's LAN IP.
+      - "${GUI_BIND:-127.0.0.1}:8384:8384"
+      # Sync protocol. Remote devices connect to tcp://<server-ip>:22000.
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+      # Local discovery. Broadcasts do not cross Docker's bridge network, so
+      # add the server address manually on the remote devices (see README).
+      - "21027:21027/udp"
+    volumes:
+      # Syncthing config, device key and index. Backed up by restic.
+      - ./config:/var/syncthing/config
+      # Received files, one subdirectory per source. This is restic's backup source.
+      - ${DATA_DIR:?set DATA_DIR in .env}:/var/syncthing/data

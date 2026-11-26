@@ -1,0 +1,3 @@
+# Files and directories to back up, one per line (restic --files-from).
+# Skip paths another module already covers (for example /etc or /opt).
+/home

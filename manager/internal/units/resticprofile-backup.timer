@@ -1,0 +1,10 @@
+[Unit]
+Description=Resticprofile backup timer
+
+[Timer]
+OnCalendar=<% .calendar %>
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

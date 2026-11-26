@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+CONTAINER="${1:?container is required}"
+DATABASE="${2:?database is required}"
+USER="${3:-}"
+OUTPUT="${4:?output file is required}"
+
+echo "      MariaDB: ${CONTAINER}/${DATABASE}"
+
+docker exec "$CONTAINER" \
+    sh -c '
+        set -eu
+
+        if command -v mariadb-dump >/dev/null 2>&1; then
+            DUMP="mariadb-dump"
+        elif command -v mysqldump >/dev/null 2>&1; then
+            DUMP="mysqldump"
+        else
+            echo "No MariaDB/MySQL dump utility found." >&2
+            exit 1
+        fi
+
+        DB_USER="${MARIADB_USER:-root}"
+        DB_PASSWORD="${MARIADB_PASSWORD:-${MARIADB_ROOT_PASSWORD:-}}"
+
+        if [ -z "$DB_PASSWORD" ]; then
+            echo "No MariaDB password found." >&2
+            exit 1
+        fi
+
+        export MYSQL_PWD="$DB_PASSWORD"
+
+        exec "$DUMP" \
+            --user="$DB_USER" \
+            --single-transaction \
+            --routines \
+            --triggers \
+            "$1"
+    ' \
+    sh "$DATABASE" \
+    | gzip > "$OUTPUT"
+
+test -s "$OUTPUT"
+
+echo "      Dump completed: $OUTPUT"
