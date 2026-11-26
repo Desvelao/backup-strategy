@@ -1,0 +1,41 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      # Optional repository variables; the Makefile defaults apply when unset.
+      # Not named BIN_NAME / BASE_DIR: make treats an empty variable as defined.
+      VAR_BIN_NAME: ${{ vars.BIN_NAME }}
+      VAR_BASE_DIR: ${{ vars.BASE_DIR }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test
+        run: make -C manager test
+
+      - name: Build
+        run: |
+          args=("VERSION=${GITHUB_REF_NAME}")
+          [ -n "${VAR_BIN_NAME}" ] && args+=("BIN_NAME=${VAR_BIN_NAME}")
+          [ -n "${VAR_BASE_DIR}" ] && args+=("BASE_DIR=${VAR_BASE_DIR}")
+          make -C manager build "${args[@]}"
+
+      - name: Checksums
+        working-directory: manager/bin
+        run: sha256sum -- *-linux-* > SHA256SUMS
+
+      - name: Publish release
+        run: |
+          flags=(--generate-notes --verify-tag)
+          case "${GITHUB_REF_NAME}" in *-*) flags+=(--prerelease) ;; esac
+          gh release create "${GITHUB_REF_NAME}" manager/bin/* "${flags[@]}"

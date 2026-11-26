@@ -1,0 +1,43 @@
+name: build
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Optional repository variables; the Makefile defaults apply when unset.
+      # Not named BIN_NAME / BASE_DIR: make treats an empty variable as defined.
+      VAR_BIN_NAME: ${{ vars.BIN_NAME }}
+      VAR_BASE_DIR: ${{ vars.BASE_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test
+        run: make -C manager test
+
+      - name: Build
+        run: |
+          args=("VERSION=dev-${GITHUB_SHA::7}")
+          [ -n "${VAR_BIN_NAME}" ] && args+=("BIN_NAME=${VAR_BIN_NAME}")
+          [ -n "${VAR_BASE_DIR}" ] && args+=("BASE_DIR=${VAR_BASE_DIR}")
+          make -C manager build "${args[@]}"
+
+      - name: Checksums
+        working-directory: manager/bin
+        run: sha256sum -- *-linux-* > SHA256SUMS
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: manager-${{ github.sha }}
+          path: manager/bin/
+          if-no-files-found: error
