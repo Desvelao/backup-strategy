@@ -45,7 +45,7 @@ jobs:
             section=$(awk -v heading="## [${version}]" '
               /^## / { found = (index($0, heading) == 1); next }
               /^\[[^]]*\]:/ { next }
-              found' "${changelog}")
+              found && (NF || started) { started = 1; print }' "${changelog}")
             [ -n "${section}" ] || continue
             printf '## %s\n\n%s\n\n' "${changelog%/*}" "${section}" >> "${notes}"
           done
